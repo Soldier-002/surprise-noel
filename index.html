@@ -48,6 +48,8 @@ nav :disabled{cursor:default;color:#b3c2d6}nav :disabled span{background:#07152a
 .h0 i{background:#8fd0ff40;box-shadow:inset 0 0 0 1px #a9dcff}
 .h1 i:nth-child(-n+1),.h2 i:nth-child(-n+2),.h3 i:nth-child(-n+3),.h4 i:nth-child(-n+4),.h5 i{background:var(--c);box-shadow:none;animation:show .5s both}
 .h1{--c:#7cc4ff}.h2{--c:#ffe08a}.h3{--c:#ffb54d}.h4{--c:#ff8438}.h5{--c:#ff4b33}
+#sound{position:fixed;z-index:5;right:14px;bottom:max(14px,env(safe-area-inset-bottom));width:48px;min-height:48px;padding:0;display:grid;place-items:center;border-radius:50%;background:#07152ac7;color:#f6f3ec;box-shadow:inset 0 0 0 1px #cfe0f538}
+#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}
 #word{display:flex;gap:5px;margin:0 0 14px}
 #word i{flex:1;max-width:44px;aspect-ratio:4/5;display:grid;place-items:center;background:#f7f5f0;color:#0d1b30;text-shadow:none;border-radius:6px;font:400 22px "Young Serif",Georgia,serif}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -55,6 +57,8 @@ nav :disabled{cursor:default;color:#b3c2d6}nav :disabled span{background:#07152a
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
+<audio id="song" src="musique.mp3" loop preload="auto"></audio>
+<button id="sound" type="button" aria-label="Musique" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.500V5.500L7.500 9.500Z" fill="currentColor"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
 <div id="stage">
 <main>
 <section id="intro"><h1>Ton cadeau est caché ici</h1><p>À toi de le deviner. Les premiers indices sont difficiles, les suivants le sont de moins en moins. Tu peux proposer une réponse quand tu veux.</p><button class="go" id="start">Voir le premier indice</button></section>
@@ -419,6 +423,16 @@ $("form").onsubmit=e=>{e.preventDefault();
   $("msg").lastChild.textContent=txt[k++%txt.length];
   $("guess").select();
 };
+// Musique : dès l'ouverture si le navigateur l'accepte, sinon au premier toucher
+const song=$("song"),TAP=["click","touchend","keydown"];let wantSong=true;
+const icon=()=>$("sound").setAttribute("aria-pressed",!song.paused);
+const play=()=>{if(wantSong&&song.paused&&!document.hidden)song.play().then(()=>TAP.forEach(t=>removeEventListener(t,first,true)),()=>{})};
+const first=e=>{if(!e.target.closest?.("#sound"))play()};
+song.volume=.6;song.onplay=song.onpause=icon;
+TAP.forEach(t=>addEventListener(t,first,true));
+$("sound").onclick=()=>{wantSong=song.paused;wantSong?play():song.pause()};
+document.addEventListener("visibilitychange",()=>document.hidden?song.pause():play());
+play();
 $("again").onclick=()=>{s={n:0,letters:0,done:false};view=0;$("guess").value="";$("msg").textContent="";save();draw();scrollTo(0,0)};
 draw();
 }</script>
