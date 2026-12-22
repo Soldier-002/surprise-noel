@@ -401,7 +401,9 @@ function draw(){
   if($("clue").textContent!==CLUES[view]){$("clue").textContent=CLUES[view];$("clue").className="";$("clue").offsetWidth;$("clue").className="show"}
   const last=s.n===CLUES.length;
   $("word").hidden=!last;
-  $("word").innerHTML=[...WORD].map((c,i)=>`<i>${i<s.letters?c:""}</i>`).join("");
+  // Ordre de dévoilement tiré au hasard à chaque partie, puis gardé
+  if(s.order?.length!==WORD.length){s.order=[...WORD].map((_,i)=>i);for(let i=s.order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[s.order[i],s.order[j]]=[s.order[j],s.order[i]]}save()}
+  $("word").innerHTML=[...WORD].map((c,i)=>`<i>${s.order.indexOf(i)<s.letters?c:""}</i>`).join("");
   $("next").textContent=last?(s.letters===WORD.length-1?"Voir la réponse":"Donne-moi une lettre"):"Un indice plus facile";
 }
 function win(){s.done=true;save();$("guess").blur();draw();scrollTo(0,0);$("won").focus({preventScroll:true})}
