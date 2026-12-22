@@ -42,7 +42,12 @@ nav button{min-height:44px;flex:0 1 44px;padding:0;background:none;color:#f6f3ec
 nav span{display:grid;place-items:center;width:32px;height:32px;margin:auto;border-radius:50%;background:#07152ac7;box-shadow:inset 0 0 0 1px #f3c98a80}
 nav [aria-current] span{background:#f3c98a;color:#2b1210;text-shadow:none}
 nav :disabled{cursor:default;color:#b3c2d6}nav :disabled span{background:#07152a80;box-shadow:none}
-#msg{min-height:1.5em;margin:10px 0 0}
+#msg{margin:0}#msg:not(:empty){display:flex;align-items:center;gap:12px;margin-top:10px;padding:11px 16px;border-radius:12px;background:#07152ae0;line-height:1.35}
+.heat{display:flex;gap:3px;flex:none}
+.heat i{width:9px;height:18px;border-radius:3px;background:#07152ac7;box-shadow:inset 0 0 0 1px #cfe0f566}
+.h0 i{background:#8fd0ff40;box-shadow:inset 0 0 0 1px #a9dcff}
+.h1 i:nth-child(-n+1),.h2 i:nth-child(-n+2),.h3 i:nth-child(-n+3),.h4 i:nth-child(-n+4),.h5 i{background:var(--c);box-shadow:none;animation:show .5s both}
+.h1{--c:#7cc4ff}.h2{--c:#ffe08a}.h3{--c:#ffb54d}.h4{--c:#ff8438}.h5{--c:#ff4b33}
 #word{display:flex;gap:5px;margin:0 0 14px}
 #word i{flex:1;max-width:44px;aspect-ratio:4/5;display:grid;place-items:center;background:#f7f5f0;color:#0d1b30;text-shadow:none;border-radius:6px;font:400 22px "Young Serif",Georgia,serif}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -58,8 +63,8 @@ nav :disabled{cursor:default;color:#b3c2d6}nav :disabled span{background:#07152a
 <p id="clue" aria-live="polite" tabindex="-1"></p>
 <div id="word" hidden></div>
 <form id="form"><input id="guess" aria-label="Ta réponse" placeholder="Ta réponse" autocomplete="off" enterkeyhint="send" maxlength="60"><button class="go">Valider</button></form>
-<button class="alt" id="next"></button>
 <p id="msg" role="status"></p>
+<button class="alt" id="next"></button>
 </section>
 <section id="end" hidden><h2 id="won" tabindex="-1">Une séance de flottaison pour toi</h2><p>À L'Oasis Meïsō, à Lyon. Tu t'allonges sur une eau très salée, elle te porte, et tu n'as plus rien à faire.</p><p id="score"></p><p>Joyeux Noël !</p><a class="go" href="https://www.meiso.fr/oasis-lyon/">Découvrir le lieu</a> <button class="alt" id="again">Rejouer</button></section>
 </main>
@@ -284,6 +289,14 @@ const CLUES=[
 "Un peu comme la mer Morte, mais sans prendre l'avion.",
 "L'eau y est tiède, et si salée qu'il est impossible de couler.",
 "Tu t'allonges sur l'eau, tu fermes les yeux, et ton corps reste à la surface. Comment s'appelle cette séance ?"];
+// Du plus proche au plus éloigné : le premier groupe qui contient la réponse donne le degré (5 = brûlant)
+const HEAT=[
+[5,/apesanteur|gravite|isolation|levitation|mer morte|\bsel\b|\bsale|bassin|cocon|capsule|epsom|magnesium|surface de l|allonge.* eau|porte.* eau|eau.* porte/,["Brûlant ! Tu y es presque.","Brûlant ! Il ne manque que le bon mot."]],
+[4,/\bspas?\b|thalasso|therm|\bbains?\b|baign|hammam|jacuzzi|balneo|sauna|piscine|\bnag(e|er|es)\b|natation|aqua/,["Très chaud ! Tu n'es vraiment pas loin.","Très chaud ! Continue dans cette idée."]],
+[3,/massage|masse|\bsoins?\b|detente|detendre|relax|zen\b|bien.?etre|repos|sieste|dormir|medit|yoga|sophro|\beaux?\b|\bmer\b|plage|\blac\b|institut|esthetic|calme|silence/,["Tu chauffes ! Il y a de l'idée.","Tu chauffes ! Creuse encore un peu."]],
+[2,/seance|sortie|experience|activite|week.?end|voyage|vacances|sejour|lyon|hotel|\bresto|restaurant|spectacle|concert|theatre|cinema|musee|parc|billet|place|\bbon\b|cours|atelier|avion|espace|astronaut|fusee|planetarium|parachute|parapente|spatial|simulat|montgolfiere|bateau|croisiere|ski/,["Tiède. Il y a un petit quelque chose.","Tiède. Tu peux te rapprocher."]],
+[1,/bijou|collier|bague|bracelet|boucle|montre|parfum|vetement|robe|pull|manteau|echarpe|chausson|chaussure|\bsac\b|livre|roman|telephone|tablette|ordinateur|chocolat|fleur|bougie|plante|cuisine|robot|aspirateur|voiture|velo|\bvin\b|champagne|argent|cadre|photo|coussin|plaid|matelas|\blit\b|fauteuil|transat|hamac|chaise|chat\b|chien/,["Glacial ! Tu pars à l'opposé.","Glacial ! Change complètement de piste."]]];
+const COLD=["Froid. Ce n'est pas ça.","Toujours froid. Essaie encore ou prends un indice.","Froid, mais l'idée est notée pour l'an prochain."];
 const WORD="FLOTTAISON", KEY="devine-noel";
 const $=id=>document.getElementById(id);
 // Décor 3D. Sans WebGL, le dégradé de fond reste et le jeu marche pareil.
@@ -399,8 +412,11 @@ let k=0;
 $("form").onsubmit=e=>{e.preventDefault();
   const g=$("guess").value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
   if(!g)return;
-  if(/flot|isolation sens|caisson|meiso/.test(g))return win();
-  $("msg").textContent=/spa\b|massage|piscine|thalasso|therm|bain|hammam|jacuzzi|balneo|eau|mer\b|detente|relax|apesanteur|sauna|nage/.test(g)?"Tu chauffes ! Ce n'est pas tout à fait ça.":["Non, ce n'est pas ça.","Toujours pas. Essaie encore ou prends un indice.","Raté, mais l'idée est notée pour l'an prochain."][k++%3];
+  if(/flot|float|isolation sens|caisson|meiso/.test(g))return win();
+  // Une réponse inconnue est « froide » : 2 barres pour tiède, 1 pour froid, 0 pour glacial
+  const hit=HEAT.find(x=>x[1].test(g)),lv=hit?(hit[0]>1?hit[0]:0):1,txt=hit?hit[2]:COLD;
+  $("msg").innerHTML=`<span class="heat h${lv}" aria-hidden="true">${"<i></i>".repeat(5)}</span><span></span>`;
+  $("msg").lastChild.textContent=txt[k++%txt.length];
   $("guess").select();
 };
 $("again").onclick=()=>{s={n:0,letters:0,done:false};view=0;$("guess").value="";$("msg").textContent="";save();draw();scrollTo(0,0)};
